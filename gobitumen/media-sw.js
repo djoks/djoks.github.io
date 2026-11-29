@@ -8,7 +8,9 @@
  * request (at most once every few minutes), so a replaced file reaches the next visit.
  * Registered by src/lib/media-cache.ts.
  */
-const CACHE = "gb-media-v1";
+// v2 (2026-11-29): v1 could hold a page in place of a clip (see isMediaFile); a new name makes
+// every browser drop that cache when this worker activates.
+const CACHE = "gb-media-v2";
 const REVALIDATE_MS = 5 * 60 * 1000;
 const checked = new Map();
 const inflight = new Map();
@@ -16,6 +18,16 @@ const inflight = new Map();
 /** Whether a path is one this worker serves: anything under /media/ or /brand/. */
 function isMediaPath(pathname) {
   return /\/(media|brand)\//.test(pathname);
+}
+
+/**
+ * Whether a response is the file itself and may be cached. A missing file can come back as a
+ * redirect to a page (the local review site sends unknown addresses home), which is a 200 full of
+ * HTML: caching that would show a broken image or clip until the cache was cleared.
+ */
+function isMediaFile(response) {
+  if (response.status !== 200 || response.redirected) return false;
+  return !/^text\/html\b/i.test(response.headers.get("Content-Type") || "");
 }
 
 /** A Range header's byte span within a file of `size` bytes, or null when it cannot be served. */
@@ -75,7 +87,7 @@ function fetchWhole(cache, key) {
   if (!inflight.has(key)) {
     const pending = (async () => {
       const response = await fetch(key, { credentials: "same-origin" });
-      if (response.status !== 200) return null;
+      if (!isMediaFile(response)) return null;
       await cache.put(key, response.clone());
       checked.set(key, Date.now());
       return response;
@@ -117,7 +129,7 @@ async function revalidate(cache, key, cached) {
       cache: "no-store",
       headers: etag ? { "If-None-Match": etag } : { "If-Modified-Since": modified },
     });
-    if (fresh.status === 200) await cache.put(key, fresh);
+    if (isMediaFile(fresh)) await cache.put(key, fresh);
   } catch {
     // Offline or unreachable: keep serving the cached copy.
   }
