@@ -15,9 +15,16 @@ const REVALIDATE_MS = 5 * 60 * 1000;
 const checked = new Map();
 const inflight = new Map();
 
-/** Whether a path is one this worker serves: anything under /media/ or /brand/. */
+/**
+ * Whether a path is one this worker serves: anything under /media/ or /brand/, except the clips
+ * with sound (testimonials and the HSSE film). Those play only on request and run up to 24 MB, so
+ * they stream from the network with range requests rather than wait for a whole download; their
+ * posters and captions still cache.
+ */
 function isMediaPath(pathname) {
-  return /\/(media|brand)\//.test(pathname);
+  return (
+    /\/(media|brand)\//.test(pathname) && !/\/media\/video\/(?:testimony|film)-/.test(pathname)
+  );
 }
 
 /**
