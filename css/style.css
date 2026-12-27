@@ -1309,16 +1309,26 @@ b { font-weight: 500; }
   margin-top: 40px;
 }
 .links a {
+  display: inline-flex;
+  align-items: flex-start;
   font-size: 15px;
   color: var(--color-text-muted);
   transition: color 0.2s;
 }
-.links a::after {
-  content: " \2197";
-  content: " \2197" / "";
-  font-size: 13px;
+/* The arrow is the same SVG the project titles use; a text arrow turns into an emoji on iOS.
+   Its box has 3.5px of empty space around the drawing, so the side margins trim that and keep
+   all four links on one line at phone widths. */
+.links .link-arrow {
+  width: 12px;
+  height: 12px;
+  margin: 4px -3px 0 2px;
 }
 .links a:hover { color: var(--color-text); }
+.links a:hover .link-arrow,
+.links a:focus-visible .link-arrow {
+  color: var(--color-text);
+  transform: translate(2px, -2px);
+}
 
 /* Footer */
 
