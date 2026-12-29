@@ -186,7 +186,8 @@
   }
 
   // Logo strip: scrolls itself in a loop while it is on screen, and also accepts
-  // drag, wheel and arrow keys. Any input pauses it; it resumes after a short idle.
+  // drag, wheel and arrow keys. Any input pauses it; it resumes after a short idle,
+  // unless a logo link has keyboard focus: scrolling would carry that link off screen.
 
   var LOGO_SPEED = 0.03; // pixels per millisecond
   var LOGO_RESUME_MS = 1800;
@@ -214,11 +215,16 @@
     clearTimeout(strip.resumeTimer);
   }
 
+  function isStripKeyboardHeld(strip) {
+    var focused = document.activeElement;
+    if (focused === strip.el) return strip.lastInput === 'keyboard';
+    return strip.el.contains(focused) && focused.matches(':focus-visible');
+  }
+
   function scheduleStripResume(strip) {
     clearTimeout(strip.resumeTimer);
     strip.resumeTimer = setTimeout(function () {
-      var keyboardHeld = strip.lastInput === 'keyboard' && document.activeElement === strip.el;
-      if (strip.hovering || strip.dragging || keyboardHeld) return;
+      if (strip.hovering || strip.dragging || isStripKeyboardHeld(strip)) return;
       strip.position = strip.el.scrollLeft;
       strip.keyTarget = null;
       strip.paused = false;
@@ -334,8 +340,8 @@
       pauseStrip(strip);
       scheduleStripResume(strip);
     }, { passive: true });
-    el.addEventListener('focus', function () { pauseStrip(strip); scheduleStripResume(strip); });
-    el.addEventListener('blur', function () { scheduleStripResume(strip); });
+    el.addEventListener('focusin', function () { pauseStrip(strip); scheduleStripResume(strip); });
+    el.addEventListener('focusout', function () { scheduleStripResume(strip); });
     bindStripDrag(strip);
     bindStripKeys(strip);
     if (!canObserve) { startStripLoop(strip); return; }
