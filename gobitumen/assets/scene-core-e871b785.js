@@ -3834,4 +3834,3 @@ three/build/three.module.js:
 */
 
 globalThis.THREE = THREE;
-export default THREE;
